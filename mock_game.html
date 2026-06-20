@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mock Word Game - Test Page</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 32px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+      color: #3b82f6;
+    }
+
+    p.subtitle {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 30px;
+    }
+
+    .word-display {
+      font-size: 32px;
+      font-weight: bold;
+      letter-spacing: 12px;
+      margin-bottom: 24px;
+      font-family: monospace;
+      color: #f1f5f9;
+    }
+
+    .help-text {
+      color: #cbd5e1;
+      font-size: 16px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    input[type="text"] {
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid #475569;
+      border-radius: 12px;
+      color: #f8fafc;
+      padding: 12px 20px;
+      font-size: 18px;
+      text-align: center;
+      width: 120px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    }
+
+    .info-panel {
+      margin-top: 30px;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 14px;
+      color: #94a3b8;
+      text-align: left;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .info-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .info-value {
+      font-weight: bold;
+      color: #e2e8f0;
+    }
+
+    .answer-display {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      min-height: 28px;
+    }
+
+    .answer-text {
+      color: #f59e0b;
+      animation: pulse 1.5s infinite;
+    }
+
+    .success-text {
+      color: #10b981;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.6; }
+      50% { opacity: 1; }
+      100% { opacity: 0.6; }
+    }
+
+    .btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Game đoán từ (Trang Test Extension)</h1>
+    <p class="subtitle">Trang web này mô phỏng hoạt động của web game của bạn</p>
+
+    <div class="help-text">
+      Từ cần đoán: <span style="font-weight: bold; color: #10b981;">ENGLISH</span>
+    </div>
+
+    <div class="word-display" id="wordDisplay">_ _ _ _ _ _ _</div>
+
+    <form id="gameForm" onsubmit="event.preventDefault(); handleGuess();">
+      <input type="text" id="guessInput" maxlength="1" placeholder="Nhập..." autocomplete="off" autofocus>
+      <br>
+      <button type="submit" class="btn">Gửi</button>
+    </form>
+
+    <div class="answer-display" id="answerDisplay"></div>
+
+    <div class="info-panel">
+      <div class="info-row">
+        <span>Số lần nhập sai của chữ hiện tại:</span>
+        <span class="info-value" id="mistakeCount">0/2</span>
+      </div>
+      <div class="info-row">
+        <span>Ký tự cần đoán tại vị trí này:</span>
+        <span class="info-value" id="currentTarget">-</span>
+      </div>
+      <div class="info-row">
+        <span>Trạng thái game:</span>
+        <span class="info-value" id="gameStatus" style="color: #f59e0b;">Đang chơi</span>
+      </div>
+    </div>
+
+    <button class="btn" style="background-color: #475569;" onclick="resetGame()">Chơi lại từ đầu</button>
+  </div>
+
+  <script>
+    const TARGET_WORD = "ENGLISH";
+    let currentIndex = 0;
+    let mistakes = 0;
+
+    const wordDisplay = document.getElementById('wordDisplay');
+    const guessInput = document.getElementById('guessInput');
+    const answerDisplay = document.getElementById('answerDisplay');
+    const mistakeCountText = document.getElementById('mistakeCount');
+    const currentTargetText = document.getElementById('currentTarget');
+    const gameStatusText = document.getElementById('gameStatus');
+
+    function updateUI() {
+      // Create word display like E N G _ _ _ _
+      let display = "";
+      for (let i = 0; i < TARGET_WORD.length; i++) {
+        if (i < currentIndex) {
+          display += TARGET_WORD[i] + " ";
+        } else {
+          display += "_ ";
+        }
+      }
+      wordDisplay.textContent = display.trim();
+      
+      mistakeCountText.textContent = `${mistakes}/2`;
+      if (currentIndex < TARGET_WORD.length) {
+        currentTargetText.textContent = TARGET_WORD[currentIndex];
+      } else {
+        currentTargetText.textContent = "Hoàn thành!";
+      }
+    }
+
+    function handleGuess() {
+      if (currentIndex >= TARGET_WORD.length) return;
+
+      const guess = guessInput.value.trim().toUpperCase();
+      guessInput.value = ""; // Clear input immediately
+      
+      if (!guess) return;
+
+      const correctLetter = TARGET_WORD[currentIndex].toUpperCase();
+
+      if (guess === correctLetter) {
+        // Correct letter guessed!
+        currentIndex++;
+        mistakes = 0;
+        answerDisplay.innerHTML = ""; // Clear answer helper
+        
+        if (currentIndex >= TARGET_WORD.length) {
+          gameStatusText.textContent = "Thắng cuộc!";
+          gameStatusText.style.color = "#10b981";
+          answerDisplay.innerHTML = '<span class="success-text">Chúc mừng! Bạn đã hoàn thành từ!</span>';
+        }
+      } else {
+        // Incorrect guess
+        mistakes++;
+        if (mistakes >= 2) {
+          answerDisplay.innerHTML = `<span class="answer-text">Đáp án: ${correctLetter.toLowerCase()}</span>`;
+        } else {
+          answerDisplay.innerHTML = "";
+        }
+      }
+
+      updateUI();
+    }
+
+    function resetGame() {
+      currentIndex = 0;
+      mistakes = 0;
+      guessInput.value = "";
+      answerDisplay.innerHTML = "";
+      gameStatusText.textContent = "Đang chơi";
+      gameStatusText.style.color = "#f59e0b";
+      updateUI();
+      guessInput.focus();
+    }
+
+    // Initialize UI
+    updateUI();
+  </script>
+</body>
+</html>

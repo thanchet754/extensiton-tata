@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Answer Solver</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: rgba(30, 41, 59, 0.7);
+      --border-color: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-glow: rgba(59, 130, 246, 0.3);
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.3);
+      --error: #ef4444;
+      --font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 320px;
+      font-family: var(--font-family);
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphism card container */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-icon {
+      width: 24px;
+      height: 24px;
+      background: linear-gradient(135deg, var(--primary), var(--success));
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 14px;
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Switch styling */
+    .switch-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #475569;
+      transition: .3s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--success);
+      box-shadow: 0 0 8px var(--success-glow);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* Settings section */
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      margin-top: 6px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    input[type="text"], input[type="number"], select {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 6px var(--primary-glow);
+    }
+
+    .input-small {
+      width: 60px;
+      text-align: center;
+    }
+
+    .input-full {
+      width: 100%;
+    }
+
+    /* Status Panel */
+    .status-panel {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 14px;
+      font-size: 12px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .status-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .status-val {
+      font-weight: 600;
+    }
+
+    .status-active {
+      color: var(--success);
+    }
+
+    .status-inactive {
+      color: var(--error);
+    }
+
+    /* Checkbox list styling */
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .checkbox-container input {
+      cursor: pointer;
+    }
+
+    /* Tooltip / Note style */
+    .note {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 12px;
+      border-left: 2px solid var(--primary);
+      padding-left: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="logo-container">
+        <div class="logo-icon">A</div>
+        <span class="title">Auto Solver</span>
+      </div>
+      <div class="switch-container">
+        <label class="switch">
+          <input type="checkbox" id="enableToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="section-title">Cấu hình solver</div>
+
+    <div class="form-group">
+      <div class="form-row">
+        <label for="delay">Độ trễ mỗi lần nhập (ms):</label>
+        <input type="number" id="delay" class="input-small" value="300" min="50" max="5000">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="form-row">
+        <label for="wrongChar">Ký tự spam sai:</label>
+        <input type="text" id="wrongChar" class="input-small" value="z" maxlength="1">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="checkbox-container">
+        <input type="checkbox" id="autoEnter" checked>
+        <span>Gửi phím Enter sau khi nhập</span>
+      </label>
+    </div>
+
+    <div class="section-title">Nâng cao</div>
+
+    <div class="form-group">
+      <label for="keyword">Từ khóa tìm đáp án:</label>
+      <input type="text" id="keyword" class="input-full" value="Đáp án:">
+    </div>
+
+    <div class="form-group">
+      <label for="inputSelector">CSS Selector ô nhập (để trống = tự nhận diện):</label>
+      <input type="text" id="inputSelector" class="input-full" placeholder="e.g. input[type='text']">
+    </div>
+
+    <div class="status-panel">
+      <div class="status-row">
+        <span>Trạng thái:</span>
+        <span id="statusText" class="status-val status-inactive">Đang dừng</span>
+      </div>
+      <div class="status-row">
+        <span>Đáp án gần nhất:</span>
+        <span id="lastAnswer" class="status-val text-main">-</span>
+      </div>
+      <div class="status-row">
+        <span>Đã điền:</span>
+        <span id="charCount" class="status-val text-main">0 ký tự</span>
+      </div>
+    </div>
+
+    <div class="note">
+      Nhấn F5 trang web sau khi lưu hoặc thay đổi cài đặt để đảm bảo extension cập nhật trạng thái mới nhất.
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
